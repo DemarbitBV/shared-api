@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Demarbit.Shared.Api/Demarbit.Shared.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Demarbit.Shared.Api.Tests/Demarbit.Shared.Api.Tests.csproj" />
+  </Folder>
+</Solution>
