@@ -63,12 +63,7 @@ public class OptionalSchemaDocumentTransformer : IOpenApiDocumentTransformer
         // Step 3: Process inline schemas in operations
         foreach (var path in document.Paths.Values)
         {
-            if (path.Operations == null) continue;
-
-            foreach (var operation in path.Operations.Values)
-            {
-                ProcessOperation(operation, optionalSchemaNames, optionalSchemaInnerTypes);
-            }
+            ProcessOpenApiPathItem(path, optionalSchemaNames, optionalSchemaInnerTypes);
         }
 
         // Step 4: Remove the OptionalOf* schemas entirely
@@ -139,6 +134,18 @@ public class OptionalSchemaDocumentTransformer : IOpenApiDocumentTransformer
             {
                 schema.Required.Remove(propName);
             }
+        }
+    }
+
+    private static void ProcessOpenApiPathItem(IOpenApiPathItem path,
+        HashSet<string> optionalSchemaNames,
+        Dictionary<string, InnerTypeInfo> optionalSchemaInnerTypes)
+    {
+        if (path.Operations == null) return;
+
+        foreach (var operation in path.Operations.Values)
+        {
+            ProcessOperation(operation, optionalSchemaNames, optionalSchemaInnerTypes);
         }
     }
 
