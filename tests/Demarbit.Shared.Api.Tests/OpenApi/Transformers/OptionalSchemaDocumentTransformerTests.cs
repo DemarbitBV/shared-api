@@ -159,6 +159,114 @@ public class OptionalSchemaDocumentTransformerTests
         Assert.True(document.Components.Schemas.ContainsKey("RegularSchema"));
     }
 
+    [Fact]
+    public async Task TransformAsync_ReplacesOptionalReferencesInRequestBody()
+    {
+        var document = CreateDocumentWithOptionalSchema("OptionalOfString", JsonSchemaType.String);
+        var requestBodySchema = new OpenApiSchema
+        {
+            Properties = new Dictionary<string, IOpenApiSchema>
+            {
+                ["nickname"] = new OpenApiSchemaReference("OptionalOfString", document)
+            },
+            Required = new HashSet<string> { "nickname" }
+        };
+        document.Paths.Add("/api/users", new OpenApiPathItem
+        {
+            Operations = new Dictionary<HttpMethod, OpenApiOperation>
+            {
+                [HttpMethod.Patch] = new OpenApiOperation
+                {
+                    RequestBody = new OpenApiRequestBody
+                    {
+                        Content = new Dictionary<string, OpenApiMediaType>
+                        {
+                            ["application/json"] = new OpenApiMediaType { Schema = requestBodySchema }
+                        }
+                    },
+                    Responses = new OpenApiResponses()
+                }
+            }
+        });
+
+        await _sut.TransformAsync(document, CreateContext(), CancellationToken.None);
+
+        var updatedProp = requestBodySchema.Properties["nickname"];
+        Assert.IsType<OpenApiSchema>(updatedProp);
+        var inlineSchema = (OpenApiSchema)updatedProp;
+        Assert.Equal(JsonSchemaType.String, inlineSchema.Type);
+        Assert.DoesNotContain("nickname", requestBodySchema.Required);
+    }
+
+    [Fact]
+    public async Task TransformAsync_ReplacesOptionalReferencesInResponseSchema()
+    {
+        var document = CreateDocumentWithOptionalSchema("OptionalOfInt32", JsonSchemaType.Integer, "int32");
+        var responseSchema = new OpenApiSchema
+        {
+            Properties = new Dictionary<string, IOpenApiSchema>
+            {
+                ["age"] = new OpenApiSchemaReference("OptionalOfInt32", document)
+            }
+        };
+        document.Paths.Add("/api/users/{id}", new OpenApiPathItem
+        {
+            Operations = new Dictionary<HttpMethod, OpenApiOperation>
+            {
+                [HttpMethod.Get] = new OpenApiOperation
+                {
+                    Responses = new OpenApiResponses
+                    {
+                        ["200"] = new OpenApiResponse
+                        {
+                            Content = new Dictionary<string, OpenApiMediaType>
+                            {
+                                ["application/json"] = new OpenApiMediaType { Schema = responseSchema }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        await _sut.TransformAsync(document, CreateContext(), CancellationToken.None);
+
+        var updatedProp = responseSchema.Properties["age"];
+        Assert.IsType<OpenApiSchema>(updatedProp);
+        var inlineSchema = (OpenApiSchema)updatedProp;
+        Assert.Equal(JsonSchemaType.Integer, inlineSchema.Type);
+        Assert.Equal("int32", inlineSchema.Format);
+    }
+
+    [Fact]
+    public async Task TransformAsync_ProcessesNestedSchemaProperties()
+    {
+        var document = CreateDocumentWithOptionalSchema("OptionalOfString", JsonSchemaType.String);
+        var nestedSchema = new OpenApiSchema
+        {
+            Properties = new Dictionary<string, IOpenApiSchema>
+            {
+                ["bio"] = new OpenApiSchemaReference("OptionalOfString", document)
+            },
+            Required = new HashSet<string> { "bio" }
+        };
+        var parentSchema = new OpenApiSchema
+        {
+            Properties = new Dictionary<string, IOpenApiSchema>
+            {
+                ["profile"] = nestedSchema
+            }
+        };
+        document.Components!.Schemas!["UserCommand"] = parentSchema;
+
+        await _sut.TransformAsync(document, CreateContext(), CancellationToken.None);
+
+        var updatedProp = nestedSchema.Properties["bio"];
+        Assert.IsType<OpenApiSchema>(updatedProp);
+        Assert.Equal(JsonSchemaType.String, ((OpenApiSchema)updatedProp).Type);
+        Assert.DoesNotContain("bio", nestedSchema.Required);
+    }
+
     private static OpenApiDocument CreateDocumentWithOptionalSchema(
         string schemaName, JsonSchemaType type, string? format = null)
     {
