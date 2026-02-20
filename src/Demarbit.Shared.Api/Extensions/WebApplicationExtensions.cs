@@ -61,38 +61,7 @@ public static class WebApplicationExtensions
                 context.Response.StatusCode = StatusCodes.Status500InternalServerError;
                 context.Response.ContentType = "application/problem+json";
 
-                var traceId = Activity.Current?.Id ?? context.TraceIdentifier;
-                var correlationId = context.Items.TryGetValue(
-                    CorrelationIdMiddleware.HttpContextItemKey, out var corrId)
-                    ? corrId as string
-                    : null;
-
-                var pd = new ProblemDetails
-                {
-                    Type = "https://httpstatuses.io/500",
-                    Title = "Unexpected error",
-                    Status = StatusCodes.Status500InternalServerError,
-                    Instance = context.Request.Path
-                };
-
-                // In development, include diagnostic details.
-                if (app.Environment.IsDevelopment() && exception is not null)
-                {
-                    var detail = exception.Message;
-                    if (exception.StackTrace is not null)
-                        detail += $"\n\nStack Trace:\n{exception.StackTrace}";
-                    if (exception.InnerException is { } inner)
-                        detail += $"\n\nInner Exception: {inner.GetType().Name}: {inner.Message}\n{inner.StackTrace}";
-                    pd.Detail = detail;
-                }
-                else
-                {
-                    pd.Detail = "An unexpected error occurred.";
-                }
-
-                pd.Extensions["traceId"] = traceId;
-                if (!string.IsNullOrWhiteSpace(correlationId))
-                    pd.Extensions["correlationId"] = correlationId;
+                var pd = BuildProblemDetails(context, exception, app.Environment.IsDevelopment());
 
                 await context.Response.WriteAsJsonAsync(pd, context.RequestAborted);
             });
@@ -141,5 +110,58 @@ public static class WebApplicationExtensions
         });
 
         return app;
+    }
+
+    private static ProblemDetails BuildProblemDetails(HttpContext context, Exception? exception, bool isDevelopment)
+    {
+        var traceId = GetTraceId(context);
+        var correlationId = GetCorrelationId(context);
+
+        var pd = new ProblemDetails
+        {
+            Type = "https://httpstatuses.io/500",
+            Title = "Unexpected error",
+            Status = StatusCodes.Status500InternalServerError,
+            Instance = context.Request.Path
+        };
+
+        // In development, include diagnostic details.
+        pd.Detail = GetExceptionDetails(exception, isDevelopment);
+
+        AddExtensions(pd, traceId, correlationId);
+        
+        return pd;
+    }
+
+    private static string GetTraceId(HttpContext context)
+    {
+        return Activity.Current?.Id ?? context.TraceIdentifier;
+    }
+
+    private static string? GetCorrelationId(HttpContext context)
+    {
+        return context.Items.TryGetValue(
+            CorrelationIdMiddleware.HttpContextItemKey, out var corrId)
+            ? corrId as string
+            : null;
+    }
+
+    private static string GetExceptionDetails(Exception? exception, bool isDevelopment)
+    {
+        if (!isDevelopment || exception is null) return "An unexpected error occurred.";
+        
+        var detail = exception.Message;
+        if (exception.StackTrace is not null)
+            detail += $"\n\nStack Trace:\n{exception.StackTrace}";
+        if (exception.InnerException is { } inner)
+            detail += $"\n\nInner Exception: {inner.GetType().Name}: {inner.Message}\n{inner.StackTrace}";
+
+        return detail;
+    }
+
+    private static void AddExtensions(ProblemDetails pd, string? traceId, string? correlationId)
+    {
+        if (!string.IsNullOrWhiteSpace(traceId)) pd.Extensions["traceId"] = traceId;
+        if (!string.IsNullOrWhiteSpace(correlationId)) pd.Extensions["correlationId"] = correlationId;
     }
 }

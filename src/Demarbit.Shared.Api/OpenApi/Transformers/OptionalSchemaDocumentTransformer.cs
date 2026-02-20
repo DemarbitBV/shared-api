@@ -16,13 +16,7 @@ namespace Demarbit.Shared.Api.OpenApi.Transformers;
 /// </summary>
 public class OptionalSchemaDocumentTransformer : IOpenApiDocumentTransformer
 {
-    /// <summary>
-    /// 
-    /// </summary>
-    /// <param name="document"></param>
-    /// <param name="context"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <inheritdoc/>
     public Task TransformAsync(
         OpenApiDocument document,
         OpenApiDocumentTransformerContext context,
@@ -67,9 +61,14 @@ public class OptionalSchemaDocumentTransformer : IOpenApiDocumentTransformer
         }
 
         // Step 3: Process inline schemas in operations
-        foreach (var operation in document.Paths.Values.Where(p => p.Operations is not null).SelectMany(p => p.Operations!.Values))
+        foreach (var path in document.Paths.Values)
         {
-            ProcessOperation(operation, optionalSchemaNames, optionalSchemaInnerTypes);
+            if (path.Operations == null) continue;
+
+            foreach (var operation in path.Operations.Values)
+            {
+                ProcessOperation(operation, optionalSchemaNames, optionalSchemaInnerTypes);
+            }
         }
 
         // Step 4: Remove the OptionalOf* schemas entirely
@@ -161,7 +160,19 @@ public class OptionalSchemaDocumentTransformer : IOpenApiDocumentTransformer
 
         if (operation.Responses == null) return;
 
-        foreach (var content in operation.Responses.Values.Where(r => r.Content is not null).SelectMany(r => r.Content!.Values))
+        foreach (var response in operation.Responses.Values)
+        {
+            ProcessResponseSchemas(response, optionalSchemaNames, optionalSchemaInnerTypes);
+        }
+    }
+
+    private static void ProcessResponseSchemas(IOpenApiResponse response,
+        HashSet<string> optionalSchemaNames,
+        Dictionary<string, InnerTypeInfo> optionalSchemaInnerTypes)
+    {
+        if (response.Content == null) return;
+
+        foreach (var content in response.Content.Values)
         {
             if (content.Schema is OpenApiSchema schema)
             {
