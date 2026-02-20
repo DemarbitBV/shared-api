@@ -7,6 +7,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Demarbit.Shared.Api.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Demarbit.Shared.Application" Version="1.0.4" />
     <PackageReference Include="Demarbit.Shared.Domain" Version="1.0.4" />
     <PackageReference Include="Demarbit.Shared.Infrastructure" Version="1.0.4" />
