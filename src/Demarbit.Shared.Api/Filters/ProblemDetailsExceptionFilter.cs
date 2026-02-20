@@ -29,6 +29,7 @@ public sealed class ProblemDetailsExceptionFilter(
     ICorrelationIdAccessor correlationId,
     IOptions<SharedApiOptions> options) : IExceptionFilter
 {
+    /// <inheritdoc />
     public void OnException(ExceptionContext context)
     {
         var map = options.Value.ExceptionMapping;

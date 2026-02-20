@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Demarbit.Shared.Application.Exceptions;
 using Demarbit.Shared.Domain.Exceptions;
 
@@ -96,6 +97,8 @@ public sealed class ExceptionProblemDetailsMap
     /// Registers the default mappings for the <c>Demarbit.Shared</c> exception hierarchy.
     /// Called automatically by <c>AddSharedApi()</c>.
     /// </summary>
+    [SuppressMessage("SonarAnalyzer.CSharp", "S1075", 
+        Justification = "The hardcoded paths warning is ignored as these are only used for providing links to well known HTTP status pages")]
     internal void RegisterDefaults()
     {
         // Most specific first — order matters for hierarchy resolution.

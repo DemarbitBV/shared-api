@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Demarbit.Shared.Api.Configuration;
 
 /// <summary>
@@ -29,6 +31,8 @@ public sealed class ProblemDetailsDescriptor
     /// <summary>
     /// Default 500 descriptor used when no mapping matches.
     /// </summary>
+    [SuppressMessage("SonarAnalyzer.CSharp", "S1075", 
+        Justification = "The hardcoded paths warning is ignored as these are only used for providing links to well known HTTP status pages")]
     internal static ProblemDetailsDescriptor InternalServerError => new()
     {
         StatusCode = 500,

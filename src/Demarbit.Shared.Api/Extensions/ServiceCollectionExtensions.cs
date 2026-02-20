@@ -45,6 +45,26 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services,
         Action<SharedApiOptions>? configure = null)
     {
+        services.SetupApiOptions(configure);
+
+        // Controllers + global exception filter + Optional<T> JSON support.
+        services.SetupControllers();
+
+        // HttpContextAccessor is required for CorrelationIdAccessor.
+        services.AddHttpContextAccessor();
+
+        // Correlation ID accessor — scoped to the current request.
+        services.AddScoped<ICorrelationIdAccessor, CorrelationIdAccessor>();
+
+        // Liveness health check — always healthy. Consumer adds readiness checks
+        // (database, external services, etc.) in their own DI setup.
+        services.SetupHealthChecks();
+
+        return services;
+    }
+
+    private static void SetupApiOptions(this IServiceCollection services, Action<SharedApiOptions>? configure = null)
+    {
         // Build options: register defaults first, then let consumer add/override.
         var options = new SharedApiOptions();
         options.ExceptionMapping.RegisterDefaults();
@@ -56,7 +76,12 @@ public static class ServiceCollectionExtensions
             o.ExceptionMapping = options.ExceptionMapping;
             o.SecurityHeaders = options.SecurityHeaders;
         });
+        
+        services.SetupSecurityHeaders(options);
+    }
 
+    private static void SetupSecurityHeaders(this IServiceCollection services, SharedApiOptions options)
+    {
         services.Configure<SecurityHeadersOptions>(o =>
         {
             o.XContentTypeOptions = options.SecurityHeaders.XContentTypeOptions;
@@ -67,28 +92,23 @@ public static class ServiceCollectionExtensions
             o.StrictTransportSecurity = options.SecurityHeaders.StrictTransportSecurity;
             o.XPermittedCrossDomainPolicies = options.SecurityHeaders.XPermittedCrossDomainPolicies;
         });
+    }
 
-        // Controllers + global exception filter + Optional<T> JSON support.
+    private static void SetupControllers(this IServiceCollection services)
+    {
         services.AddControllers(cfg =>
-        {
-            cfg.Filters.Add<ProblemDetailsExceptionFilter>();
-        })
-        .AddJsonOptions(json =>
-        {
-            json.JsonSerializerOptions.Converters.Add(new OptionalJsonConverterFactory());
-        });
+            {
+                cfg.Filters.Add<ProblemDetailsExceptionFilter>();
+            })
+            .AddJsonOptions(json =>
+            {
+                json.JsonSerializerOptions.Converters.Add(new OptionalJsonConverterFactory());
+            });
+    }
 
-        // HttpContextAccessor is required for CorrelationIdAccessor.
-        services.AddHttpContextAccessor();
-
-        // Correlation ID accessor — scoped to the current request.
-        services.AddScoped<ICorrelationIdAccessor, CorrelationIdAccessor>();
-
-        // Liveness health check — always healthy. Consumer adds readiness checks
-        // (database, external services, etc.) in their own DI setup.
+    private static void SetupHealthChecks(this IServiceCollection services)
+    {
         services.AddHealthChecks()
             .AddCheck("self", () => HealthCheckResult.Healthy(), tags: ["live"]);
-
-        return services;
     }
 }

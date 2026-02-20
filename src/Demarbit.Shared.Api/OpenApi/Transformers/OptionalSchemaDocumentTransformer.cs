@@ -67,14 +67,9 @@ public class OptionalSchemaDocumentTransformer : IOpenApiDocumentTransformer
         }
 
         // Step 3: Process inline schemas in operations
-        foreach (var path in document.Paths.Values)
+        foreach (var operation in document.Paths.Values.Where(p => p.Operations is not null).SelectMany(p => p.Operations!.Values))
         {
-            if (path.Operations == null) continue;
-
-            foreach (var operation in path.Operations.Values)
-            {
-                ProcessOperation(operation, optionalSchemaNames, optionalSchemaInnerTypes);
-            }
+            ProcessOperation(operation, optionalSchemaNames, optionalSchemaInnerTypes);
         }
 
         // Step 4: Remove the OptionalOf* schemas entirely
@@ -166,16 +161,11 @@ public class OptionalSchemaDocumentTransformer : IOpenApiDocumentTransformer
 
         if (operation.Responses == null) return;
 
-        foreach (var response in operation.Responses.Values)
+        foreach (var content in operation.Responses.Values.Where(r => r.Content is not null).SelectMany(r => r.Content!.Values))
         {
-            if (response.Content == null) continue;
-
-            foreach (var content in response.Content.Values)
+            if (content.Schema is OpenApiSchema schema)
             {
-                if (content.Schema is OpenApiSchema schema)
-                {
-                    ProcessSchemaProperties(schema, optionalSchemaNames, optionalSchemaInnerTypes);
-                }
+                ProcessSchemaProperties(schema, optionalSchemaNames, optionalSchemaInnerTypes);
             }
         }
     }

@@ -6,7 +6,7 @@ namespace Demarbit.Shared.Api.Middleware;
 
 /// <summary>
 /// Middleware that resolves the authenticated user's identity and populates the
-/// <see cref="ISessionContext"/> for the current request scope.
+/// <see cref="ICurrentUserProvider"/> and <see cref="ICurrentTenantProvider" /> for the current request scope.
 /// <para>
 /// Delegates to an <see cref="ISessionResolver"/> registered by the consuming project.
 /// If no resolver is registered, this middleware is a no-op — unauthenticated requests
@@ -23,6 +23,7 @@ namespace Demarbit.Shared.Api.Middleware;
 /// </example>
 public sealed class SessionResolutionMiddleware(RequestDelegate next)
 {
+    /// <summary />
     public async Task InvokeAsync(
         HttpContext context,
         ICurrentUserProvider currentUserProvider,

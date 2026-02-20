@@ -22,6 +22,7 @@ public sealed class CorrelationIdMiddleware(RequestDelegate next)
     /// </summary>
     internal const string HttpContextItemKey = "Demarbit.CorrelationId";
 
+    /// <summary />
     public async Task InvokeAsync(HttpContext context)
     {
         var correlationId = context.Request.Headers.TryGetValue(HttpHeaders.CorrelationId, out var values)

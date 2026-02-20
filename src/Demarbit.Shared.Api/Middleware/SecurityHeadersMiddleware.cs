@@ -18,7 +18,8 @@ public sealed class SecurityHeadersMiddleware(
 {
     // Capture once — options don't change at runtime.
     private readonly SecurityHeadersOptions _options = options.Value;
-
+    
+    /// <summary />
     public Task InvokeAsync(HttpContext context)
     {
         var headers = context.Response.Headers;

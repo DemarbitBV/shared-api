@@ -6,7 +6,7 @@ namespace Demarbit.Shared.Api.Contracts;
 
 /// <summary>
 /// Implement in the consuming project to resolve user identity from JWT claims
-/// and populate the <see cref="ISessionContext"/>.
+/// and populate the <see cref="ICurrentUserProvider"/> and <see cref="ICurrentTenantProvider" />.
 /// <para>
 /// The <see cref="Middleware.SessionResolutionMiddleware"/> calls this after authentication
 /// succeeds. If no <see cref="ISessionResolver"/> is registered in DI, the middleware

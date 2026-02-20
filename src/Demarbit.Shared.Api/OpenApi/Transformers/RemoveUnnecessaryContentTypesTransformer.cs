@@ -24,22 +24,17 @@ public class RemoveUnnecessaryContentTypesTransformer : IOpenApiDocumentTransfor
     public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context,
         CancellationToken cancellationToken)
     {
-        foreach (var pathItem in document.Paths.Values)
+        foreach (var operation in document.Paths.Values.Where(p => p.Operations is not null).SelectMany(p => p.Operations!.Values))
         {
-            if (pathItem.Operations is null) continue;
+            // Clean up request body content types
+            CleanupRequestBody(operation.RequestBody);
 
-            foreach (var operation in pathItem.Operations.Values)
+            if (operation.Responses is null) continue;
+
+            // Clean up response content types
+            foreach (var response in operation.Responses.Values)
             {
-                // Clean up request body content types
-                CleanupRequestBody(operation.RequestBody);
-
-                if (operation.Responses is null) continue;
-
-                // Clean up response content types
-                foreach (var response in operation.Responses.Values)
-                {
-                    CleanupResponse(response);
-                }
+                CleanupResponse(response);
             }
         }
 
